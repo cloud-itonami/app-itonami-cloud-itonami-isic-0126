@@ -1,0 +1,122 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-isic-0126
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.oleaginousfruitplantationops.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-isic-0126")
+  (:iri-base "https://itonami.cloud/ns/oleaginous-fruit-plantation-ops#")
+
+  (class :oleaginous-fruit-plantation-ops/PlantationBlock
+    (:extends [:kotoba/Resource])
+    (:implements [:oleaginous-fruit-plantation-ops/DomainGovernedArtifact])
+    (:primary-key :oleaginous-fruit-plantation-ops/blockId)
+    (:required [:oleaginous-fruit-plantation-ops/blockId :oleaginous-fruit-plantation-ops/blockName :oleaginous-fruit-plantation-ops/areaHectares :oleaginous-fruit-plantation-ops/cropType :oleaginous-fruit-plantation-ops/treeCount :oleaginous-fruit-plantation-ops/lastSurveyDate :oleaginous-fruit-plantation-ops/isActive])
+    (:invariant "An advisory recommendation must reference exactly one PlantationBlock and must not exceed the block's current treeCount or areaHectares.")
+    (:meaning "Advisory layer that evaluates field operation proposals against plantation block constraints and historical yield data before governance rev"))
+
+  (class :oleaginous-fruit-plantation-ops/FieldOperation
+    (:extends [:kotoba/Resource])
+    (:implements [:oleaginous-fruit-plantation-ops/DomainGovernedArtifact])
+    (:primary-key :oleaginous-fruit-plantation-ops/operationId)
+    (:required [:oleaginous-fruit-plantation-ops/operationId :oleaginous-fruit-plantation-ops/operationType :oleaginous-fruit-plantation-ops/scheduledDate :oleaginous-fruit-plantation-ops/completedDate :oleaginous-fruit-plantation-ops/costEstimate :oleaginous-fruit-plantation-ops/isApproved :oleaginous-fruit-plantation-ops/operatorNotes :oleaginous-fruit-plantation-ops/blockId :oleaginous-fruit-plantation-ops/operatorId])
+    (:invariant "A GovernanceDecision with outcome 'approve' must have a non-null governorId and a decisionTimestamp strictly after the associated FieldOpera")
+    (:meaning "Governor-gated actor that enforces cost thresholds, closed-operation allowlists, and regulatory compliance before permitting field operation"))
+
+  (class :oleaginous-fruit-plantation-ops/SupplyProcurement
+    (:extends [:kotoba/Resource])
+    (:implements [:oleaginous-fruit-plantation-ops/DomainGovernedArtifact])
+    (:primary-key :oleaginous-fruit-plantation-ops/procurementId)
+    (:required [:oleaginous-fruit-plantation-ops/procurementId :oleaginous-fruit-plantation-ops/itemName :oleaginous-fruit-plantation-ops/quantity :oleaginous-fruit-plantation-ops/unitPrice :oleaginous-fruit-plantation-ops/supplierName :oleaginous-fruit-plantation-ops/orderDate :oleaginous-fruit-plantation-ops/isReceived :oleaginous-fruit-plantation-ops/operationId])
+    (:invariant "A FieldOperation cannot transition to 'completed' status without first passing through both 'advised' and 'governed' phases.")
+    (:meaning "Phase-gate mechanism that sequences the advise-govern-commit pipeline, ensuring operations transition through defined lifecycle stages."))
+
+  (class :oleaginous-fruit-plantation-ops/GovernanceDecision
+    (:extends [:kotoba/Resource])
+    (:implements [:oleaginous-fruit-plantation-ops/DomainGovernedArtifact])
+    (:primary-key :oleaginous-fruit-plantation-ops/decisionId)
+    (:required [:oleaginous-fruit-plantation-ops/decisionId :oleaginous-fruit-plantation-ops/decisionOutcome :oleaginous-fruit-plantation-ops/governorId :oleaginous-fruit-plantation-ops/rationale :oleaginous-fruit-plantation-ops/decisionTimestamp :oleaginous-fruit-plantation-ops/isFinal :oleaginous-fruit-plantation-ops/operationId])
+    (:invariant "Every registered PlantationBlock must have a unique blockId and a cropType value in the set {oilPalm, olive, coconut, candlenut}.")
+    (:meaning "Pure-function registry maintaining plantation registration records, cost thresholds, and closed-operation allowlists for the oleaginous-frui"))
+
+  (class :oleaginous-fruit-plantation-ops/PlantationOperator
+    (:extends [:kotoba/Resource])
+    (:implements [:oleaginous-fruit-plantation-ops/DomainGovernedArtifact])
+    (:primary-key :oleaginous-fruit-plantation-ops/operatorId)
+    (:required [:oleaginous-fruit-plantation-ops/operatorId :oleaginous-fruit-plantation-ops/operatorName :oleaginous-fruit-plantation-ops/operatorRole :oleaginous-fruit-plantation-ops/certificationLevel :oleaginous-fruit-plantation-ops/isActive :oleaginous-fruit-plantation-ops/lastActiveDate])
+    (:invariant "A derived fact must be traceable to at least one AuditLedgerEntry or PlantationBlock property as its source of truth.")
+    (:meaning "Fact extraction layer that derives operational facts from raw plantation data, telemetry, and historical records for use by the advisor and"))
+
+  (class :oleaginous-fruit-plantation-ops/AuditLedgerEntry
+    (:extends [:kotoba/Resource])
+    (:implements [:oleaginous-fruit-plantation-ops/DomainGovernedArtifact])
+    (:primary-key :oleaginous-fruit-plantation-ops/entryId)
+    (:required [:oleaginous-fruit-plantation-ops/entryId :oleaginous-fruit-plantation-ops/eventType :oleaginous-fruit-plantation-ops/eventTimestamp :oleaginous-fruit-plantation-ops/actorId :oleaginous-fruit-plantation-ops/payloadHash :oleaginous-fruit-plantation-ops/isImmutable :oleaginous-fruit-plantation-ops/decisionId])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "An immutable audit record capturing state transitions, decisions, and operations for full transparency."))
+
+  (relation :oleaginous-fruit-plantation-ops/blockContainsOperation
+    (:from :oleaginous-fruit-plantation-ops/PlantationBlock)
+    (:to :oleaginous-fruit-plantation-ops/FieldOperation)
+    (:foreign-key :oleaginous-fruit-plantation-ops/blockId))
+
+  (relation :oleaginous-fruit-plantation-ops/operationRequiresSupply
+    (:from :oleaginous-fruit-plantation-ops/FieldOperation)
+    (:to :oleaginous-fruit-plantation-ops/SupplyProcurement)
+    (:foreign-key :oleaginous-fruit-plantation-ops/operationId))
+
+  (relation :oleaginous-fruit-plantation-ops/operationGovernedByDecision
+    (:from :oleaginous-fruit-plantation-ops/FieldOperation)
+    (:to :oleaginous-fruit-plantation-ops/GovernanceDecision)
+    (:foreign-key :oleaginous-fruit-plantation-ops/operationId))
+
+  (relation :oleaginous-fruit-plantation-ops/operatorExecutesOperation
+    (:from :oleaginous-fruit-plantation-ops/PlantationOperator)
+    (:to :oleaginous-fruit-plantation-ops/FieldOperation)
+    (:foreign-key :oleaginous-fruit-plantation-ops/operatorId))
+
+  (relation :oleaginous-fruit-plantation-ops/decisionRecordedInLedger
+    (:from :oleaginous-fruit-plantation-ops/GovernanceDecision)
+    (:to :oleaginous-fruit-plantation-ops/AuditLedgerEntry)
+    (:foreign-key :oleaginous-fruit-plantation-ops/decisionId))
+
+  (action :oleaginous-fruit-plantation-ops/register-plantation-block
+    (:target :oleaginous-fruit-plantation-ops/PlantationBlock)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Create a new plantation block record with initial survey data and crop type assignment."))
+
+  (action :oleaginous-fruit-plantation-ops/schedule-field-operation
+    (:target :oleaginous-fruit-plantation-ops/FieldOperation)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Create a new field operation (pruning, spraying, harvest) linked to a plantation block and assign an operator."))
+
+  (action :oleaginous-fruit-plantation-ops/approve-governance-decision
+    (:target :oleaginous-fruit-plantation-ops/GovernanceDecision)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Record a governor approval for a pending field operation, transitioning it from hold to approved state."))
+
+  (action :oleaginous-fruit-plantation-ops/procure-supply-item
+    (:target :oleaginous-fruit-plantation-ops/SupplyProcurement)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Create a new procurement record for plantation inputs linked to a field operation."))
+
+  (action :oleaginous-fruit-plantation-ops/seal-audit-ledger-entry
+    (:target :oleaginous-fruit-plantation-ops/AuditLedgerEntry)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Mark an audit ledger entry as immutable, computing its payload hash and preventing further modification."))
+
+  (action :oleaginous-fruit-plantation-ops/deactivate-plantation-operator
+    (:target :oleaginous-fruit-plantation-ops/PlantationOperator)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Set an operator's active status to false, preventing assignment to new field operations."))
+
+)
